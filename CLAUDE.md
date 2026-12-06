@@ -41,6 +41,7 @@ Reads are kept low: the app never loads whole collections except the small pinne
   `items{pid:{c?,n,p,l,dep[],al,dp{dept:due},nx{dept:nextDate},rs?,rd?}}`. It is rebuilt from the patient doc on every patient write (`entryFor`).
 - `ledger/{dept}_{YYYY-MM}_{a|b|c}`: monthly department books, sharded by day of month (1–10 a, 11–20 b, 21–31 c):
   `v{}` visits, `p{}` payments, `e{}` expenses. `ledger/hr_{YYYY-MM}_a`: `s{}` staff payments.
+  Expenses are shown with `expTable` (time, department, type, note, who, amount, edit/delete). `edit-exp` moves the entry to another ledger doc when its department or date changes (the old one becomes `{del:true}`). Company and fixed-cost expenses are not editable; they can only be deleted.
 - `days/{YYYY-MM-DD}`: `appts{aid:{pid,n,time,svc,st,note}}`.
 - `fixedpaid/{YYYY}`: fixed monthly costs (rent, license) already paid.
 - `employees/{id}`: the public part `{name, job, dept, role, active, uid, username}`. `empPrivate/{id}` (admin only) holds `{salary, phone, start, notes}`.
