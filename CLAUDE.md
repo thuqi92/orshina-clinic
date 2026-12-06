@@ -53,6 +53,7 @@ Reads are kept low: the app never loads whole collections except the small pinne
   - Fields: `name, kind (materials|maintenance|other), phone, notes, deleted?, tx{id:{type:'opening'|'buy'|'service'|'pay', date, desc, amount, items[{name,qty,unit,price,itemId,mvId}], expPath?, expId?, del?}}`.
   - Balance owed = opening + buy + service − pay. `opening` (دين سابق) is debt from before the app: no stock change and no expense.
   - A company payment is also written as a general expense (`cat:'شركات'`, with `sid`/`stx` links). Deleting either one removes the other.
+  - Company payments come out of the monthly net only. The day accounts, home cash and the dental day box leave them out of the day's expenses and cash, and list them apart.
 - `stock/{itemId}` (admin only) holds the stock (المخزن):
   - Fields: `name, kind, unit, min, deleted?, mv{id:{q:+in/−out, t:'in'|'use'|'adj', date, ref, note?, del?}}`. Quantity = sum of live `q`.
   - A buy line adds an `in` movement.
