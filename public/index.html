@@ -463,7 +463,7 @@ const cashCard=ps=>{const card=sumBy(ps.filter(x=>x.m==='card'),'amount');return
 const CLK=['laser','injection','skin'];
 function dentalBox({title,pays,exp,vis,due,expList:ex}){const inc=sumBy(pays,'amount'),cc=cashCard(pays),val=sumBy(vis,'price');
   return `<section class="panel" style="border-color:var(--dental)"><div class="ph"><h2>${deptChip('dental')} ${title}</h2><span class="muted small">حساب منفصل عن باقي الأقسام</span></div>
-  <section class="stats">${stat('المستلم',money(inc),pays.length+' دفعة','good')}${stat('💵 نقدي',money(cc.cash))}${stat('💳 بطاقة',money(cc.card),cc.nCard+' دفعة')}${stat('المصاريف',money(exp))}${perm().money?stat('الصافي',money(inc-exp),'',inc-exp<0?'bad':''):''}${stat('الزيارات',vis.length,'قيمتها '+money(val))}${due!=null?stat('الديون',money(due),'',due>0?'bad':''):''}</section>${ex||''}</section>`}
+  <section class="stats">${stat('المستلم',money(inc),pays.length+' دفعة','good')}${stat('💵 الكاش بعد المصاريف',money(cc.cash-exp),`نقدي مستلم ${money(cc.cash)} − مصاريف ${money(exp)}`,cc.cash-exp<0?'bad':'')}${stat('💳 بطاقة',money(cc.card),cc.nCard+' دفعة')}${stat('المصاريف',money(exp))}${perm().money?stat('الصافي',money(inc-exp),'',inc-exp<0?'bad':''):''}${stat('الزيارات',vis.length,'قيمتها '+money(val))}${due!=null?stat('الديون',money(due),'',due>0?'bad':''):''}</section>${ex||''}</section>`}
 const dl=(id,arr)=>`<datalist id="${id}">${arr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
 const monthInput=()=>`<input type="month" id="month" value="${S.month}" aria-label="الشهر" class="btn" style="padding:6px 10px">`;
 
@@ -505,9 +505,10 @@ function todayAccounts(L,td){
   const pays=DK.flatMap(k=>L[k].p.filter(x=>x.date===td).map(x=>({...x,k})));
   const cp=pays.filter(x=>x.k!=='dental'),dp_=pays.filter(x=>x.k==='dental');
   const inc=sumBy(cp,'amount'),dInc=sumBy(dp_,'amount'),val=sumBy(vis,'price');const cc=cashCard(cp);
+  const outT=[...CLK,'general'].reduce((a,k)=>a+sumBy((L[k]?.e||[]).filter(e=>e.date===td),'amount'),0)+sumBy((L.hr?.s||[]).filter(x=>x.date===td),'amount');
   const hm=t=>t?new Date(t).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'}):'';
   const who=v=>{const o=v.d?.operator||v.by;return o&&o!=='owner'?esc(emp(o)?.name||''):''};
-  return `<section class="panel"><div class="ph"><h2>حسابات اليوم</h2><span class="actions"><span class="meta"><span class="num">${vis.filter(v=>v.type!=='dental').length} حالة</span>·<span class="num">قيمتها ${money(sumBy(vis.filter(v=>v.type!=='dental'),'price'))}</span>·<b class="num" style="color:var(--good)">المستلم ${money(inc)}</b>${cc.card?`<span class="num">(نقدي ${money(cc.cash)} · بطاقة ${money(cc.card)})</span>`:''}${dp_.length?`·<b class="num" style="color:var(--dental)">الأسنان ${money(dInc)}</b>`:''}</span><button class="btn sm" data-act="go-day">التفاصيل الكاملة</button></span></div>
+  return `<section class="panel"><div class="ph"><h2>حسابات اليوم</h2><span class="actions"><span class="meta"><span class="num">${vis.filter(v=>v.type!=='dental').length} حالة</span>·<span class="num">قيمتها ${money(sumBy(vis.filter(v=>v.type!=='dental'),'price'))}</span>·<b class="num" style="color:var(--good)">المستلم ${money(inc)}</b>${cc.card?`<span class="num">(نقدي ${money(cc.cash)} · بطاقة ${money(cc.card)})</span>`:''}${outT?`·<span class="num">مصاريف ${money(outT)}</span>`:''}·<b class="num">💵 بالقاصة ${money(cc.cash-outT)}</b>${dp_.length?`·<b class="num" style="color:var(--dental)">الأسنان ${money(dInc)}</b>`:''}</span><button class="btn sm" data-act="go-day">التفاصيل الكاملة</button></span></div>
    ${!ready?loadingBox():`<div class="cols">
     <div style="min-width:0"><h3 style="font-size:.95rem;margin:0 0 8px">الحالات المشتغلة</h3>
      ${vis.length?`<div class="tscroll"><table class="tbl"><thead><tr><th>الوقت</th><th>الزبون</th><th>القسم</th><th>التفاصيل</th><th>الموظفة</th><th>السعر</th><th></th></tr></thead><tbody>${vis.map(v=>`<tr><td class="num" style="white-space:nowrap">${hm(v.createdAt)}</td><td><button class="name" data-act="open-patient" data-id="${esc(v.pid)}">${esc(v.n||pent(v.pid)?.n||'زبون')}</button></td><td>${deptChip(v.type)}</td><td class="td-detail">${visitDetail(v)||'—'}</td><td>${who(v)||'—'}</td><td class="num" style="white-space:nowrap">${money(v.price)}</td><td><button class="btn sm ghost w" data-act="del-visit" data-id="${v.id}" data-pid="${esc(v.pid)}" data-path="${esc(lkey(v.type,v.date))}">حذف</button></td></tr>`).join('')}</tbody>
@@ -520,7 +521,7 @@ function vHome(){
   const td=today();
   const ap=dayAppts(td).sort((a,b)=>cmp(a.time||'',b.time||''));
   const live_=ap.filter(a=>a.st!=='cancelled');
-  const L={};DK.forEach(k=>L[k]=ledger(k,thisMonth));
+  const L={};[...DK,'general','hr'].forEach(k=>L[k]=ledger(k,thisMonth));
   const inc=CLK.reduce((a,k)=>a+sumBy(L[k].p.filter(p=>p.date===td),'amount'),0);const dInc=sumBy(L.dental.p.filter(p=>p.date===td),'amount');
   const dbt=debtors();const fu=followUps();const h=new Date().getHours();
   return importPanel()+`<section class="hello home"><div><h1>${h<12?'صباح الخير':'مساء الخير'}</h1><p class="muted" style="margin:2px 0 0">${longDate(td)}</p></div>
@@ -668,7 +669,7 @@ function vFinanceDay(){
   return `<section class="hello"><div><h1>الحسابات العامة</h1><p class="muted" style="margin:2px 0 0">${longDate(day)}</p></div>
   <div class="actions">${finModeSwitch()}<button class="btn sm" data-act="fday" data-d="${addDays(day,-1)}" aria-label="اليوم السابق">→</button><input type="date" id="fday" value="${day}" class="btn" style="padding:6px 10px" aria-label="اليوم"><button class="btn sm" data-act="fday" data-d="${addDays(day,1)}" aria-label="اليوم الجاي">←</button>${day!==td?`<button class="btn sm ghost" data-act="fday" data-d="${td}">اليوم</button>`:''}${perm().exp?'<button class="btn w" data-act="new-exp" data-dept="general">+ مصروف عام</button>':''}</div></section>
   ${ready?'':'<div class="banner">جاري تحميل حسابات اليوم…</div>'}
-  <section class="stats">${stat('إيرادات اليوم',money(inc),'بدون الأسنان · '+pays.length+' دفعة','good')}${stat('💵 نقدي (بالقاصة)',money(dcc.cash),(pays.length-dcc.nCard)+' دفعة')}${stat('💳 بطاقة',money(dcc.card),dcc.nCard+' دفعة')}${stat('مصاريف اليوم',money(expT+staffT),staffT?'منها رواتب وسلف '+money(staffT):exps.length+' مصروف')}${perm().money?stat('الصافي',money(inc-expT-staffT),'',inc-expT-staffT<0?'bad':''):''}${stat('الجلسات والزيارات',vis.length,'قيمتها '+money(sumBy(vis,'price')))}</section>
+  <section class="stats">${stat('إيرادات اليوم',money(inc),'بدون الأسنان · '+pays.length+' دفعة','good')}${stat('💵 الكاش بالقاصة',money(dcc.cash-expT-staffT),`نقدي مستلم ${money(dcc.cash)} − مصاريف ${money(expT+staffT)}`,dcc.cash-expT-staffT<0?'bad':'')}${stat('💳 بطاقة',money(dcc.card),dcc.nCard+' دفعة')}${stat('مصاريف اليوم',money(expT+staffT),staffT?'منها رواتب وسلف '+money(staffT):exps.length+' مصروف')}${perm().money?stat('الصافي',money(inc-expT-staffT),'',inc-expT-staffT<0?'bad':''):''}${stat('الجلسات والزيارات',vis.length,'قيمتها '+money(sumBy(vis,'price')))}</section>
   <section class="panel"><div class="ph"><h2>حسب القسم</h2></div><div class="tscroll"><table class="tbl"><thead><tr><th>القسم</th><th>الجلسات</th><th>قيمة الجلسات</th><th>المستلم</th><th>المصاريف</th></tr></thead><tbody>
    ${CLK.map(k=>`<tr><td>${deptChip(k)}</td><td class="num">${R[k].v.length||'—'}</td><td class="num">${R[k].v.length?money(sumBy(R[k].v,'price')):'—'}</td><td class="num">${R[k].p.length?money(sumBy(R[k].p,'amount')):'—'}</td><td class="num">${R[k].e.length?money(sumBy(R[k].e,'amount')):'—'}</td></tr>`).join('')}
    <tr><td><b>مصاريف عامة</b></td><td>—</td><td>—</td><td>—</td><td class="num">${R.general.e.length?money(sumBy(R.general.e,'amount')):'—'}</td></tr>
